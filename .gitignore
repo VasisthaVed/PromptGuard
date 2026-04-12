@@ -1,0 +1,14 @@
+.env
+test_prompts.json
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+.venv/
+venv/
+promptguard_report.json
+promptguard_report.html
+docs/*.docx
+~$*.docx
+.idea/
+.vscode/
