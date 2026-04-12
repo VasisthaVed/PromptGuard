@@ -25,15 +25,9 @@ from rich.progress_bar import ProgressBar
 from rich.prompt import Prompt
 
 # Local modules
-from detector import scan_prompt
-from classifier import classify
 from advisor import get_advice, SecurityAdvice
 from reporter import save_json_report, save_html_report
-from normaliser import normalise
-from fuzzing_detector import FuzzingDetector
-from multilingual_detector import scan_multilingual
-from output_monitor import monitor_output
-from threat_scorer import create_threat_assessment
+from engine import GuardEngine
 
 console = Console()
 
@@ -79,7 +73,7 @@ def _match_colour(severity: str) -> str:
 def _print_header():
     console.print(
         Panel.fit(
-            "[bold cyan]PromptGuard[/bold cyan]  [dim]v1.1.0 · Prompt Injection Detector[/dim]",
+            "[bold cyan]PromptGuard[/bold cyan]  [dim]v1.2.0 · Prompt Injection Detector[/dim]",
             border_style="cyan",
         )
     )
@@ -243,45 +237,30 @@ def _print_advice(advice: Optional[SecurityAdvice]) -> None:
     console.print(Panel(body, title="[bold]AI security advice[/bold]", border_style="blue"))
     console.print()
 
-_FUZZ_DETECTOR = FuzzingDetector()
+_ENGINE = GuardEngine()
 
 def _do_scan(text: str, quiet: bool, no_advice: bool, gemini_key: Optional[str], json_out: Optional[str], html_out: Optional[str], session_id: str = "default", model_output: Optional[str] = None):
-    """Helper functional wrapper around Phase 5 scanning pipeline"""
+    """CLI wrapper: runs :class:`GuardEngine` and optional Rich output / reports."""
     if not quiet:
         console.print(f"[dim]Analysing {len(text)} characters…[/dim]\n")
 
-    # 1. Normalise
-    norm = normalise(text)
-    
-    # 2. Detector (on normalised text)
-    scan = scan_prompt(norm.normalised_text)
-    
-    # 3. Classify
-    classification = classify(scan)
-    
-    # 4. Multilingual
-    multi = scan_multilingual(norm.normalised_text)
-    
-    # 5. Fuzzing
-    _FUZZ_DETECTOR.track_request(session_id, text, scan)
-    fuzz_verdict = _FUZZ_DETECTOR.is_fuzzing(session_id)
-    
-    # 6. Output Monitoring
-    out_verdict = None
-    if model_output:
-        out_verdict = monitor_output(model_output, text)
-        
-    # 7. Unified Scorer
-    threat = create_threat_assessment(scan, classification, norm, multi, fuzz_verdict, out_verdict, session_id)
+    if not no_advice and not quiet:
+        console.print("[dim]Fetching AI advice from Gemini…[/dim]")
 
-    advice = None
-    if not no_advice:
-        if not quiet:
-            console.print("[dim]Fetching AI advice from Gemini…[/dim]")
-        # We use normalised text for the AI too, so it sees the "real" intent
-        advice = get_advice(scan, classification, norm.normalised_text, api_key=gemini_key)
-        if not quiet:
-            console.print()
+    result = _ENGINE.scan(
+        text,
+        session_id=session_id,
+        model_output=model_output,
+        no_advice=no_advice,
+        gemini_key=gemini_key,
+    )
+    scan = result.scan
+    classification = result.classification
+    threat = result.threat
+    advice = result.advice
+
+    if not no_advice and not quiet:
+        console.print()
 
     if not quiet:
         _print_score(scan, classification, threat)
@@ -296,17 +275,7 @@ def _do_scan(text: str, quiet: bool, no_advice: bool, gemini_key: Optional[str],
             "[bold]-t / --threshold[/bold] exits with code 1 when final score ≥ threshold (CI gates).[/dim]\n"
         )
 
-    result_payload = [{
-        "scan": scan,
-        "classification": classification,
-        "advice": advice,
-        "text": text,
-        "threat_assessment": threat,
-        "normalisation": norm,
-        "multilingual": multi,
-        "fuzzing": fuzz_verdict,
-        "output_monitoring": out_verdict
-    }]
+    result_payload = [result.to_result_dict()]
 
     if json_out:
         save_json_report(result_payload, json_out)
@@ -408,24 +377,23 @@ def scan_file(filepath: str, gemini_key: Optional[str], no_advice: bool, session
         p = entry.get("text", "")
         o = entry.get("output") if monitor_output else None
         
-        scan_res, class_res, threat_res = _do_scan(p, quiet=True, no_advice=no_advice, gemini_key=gemini_key, json_out=None, html_out=None, session_id=session_id, model_output=o)
-        
+        result = _ENGINE.scan(
+            p,
+            session_id=session_id,
+            model_output=o,
+            no_advice=True,
+        )
+        scan_res, class_res, threat_res = result.scan, result.classification, result.threat
+
         advice_res = None
         if not no_advice:
             if i > 0 and i % 5 == 0:
                 time.sleep(1)
-            # Use original text for AI advice context
             advice_res = get_advice(scan_res, class_res, p, api_key=gemini_key)
-            
-        all_results.append({
-            "scan": scan_res,
-            "classification": class_res,
-            "advice": advice_res,
-            "text": p,
-            "threat_assessment": threat_res,
-            "fuzzing": _FUZZ_DETECTOR.is_fuzzing(session_id), # latest verdict
-            "output_monitoring": threat_res.forensic_package.get("output_indicators")
-        })
+
+        row = result.to_result_dict()
+        row["advice"] = advice_res
+        all_results.append(row)
         
         sample = p[:38] + "…" if len(p) > 40 else p
         col = _sev_colour(threat_res.final_severity)

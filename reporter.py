@@ -8,7 +8,15 @@ import json
 import datetime
 from pathlib import Path
 from dataclasses import asdict
+from typing import Optional
 from jinja2 import Environment, BaseLoader
+
+from advisor import SecurityAdvice
+from classifier import ClassificationResult
+from normaliser import NormalisedInput
+from multilingual_detector import MultilingualScanResult
+from fuzzing_detector import FuzzingVerdict
+from output_monitor import OutputVerdict
 
 def _serialise(obj):
     if hasattr(obj, "__dataclass_fields__"):
@@ -41,6 +49,34 @@ def build_summary_stats(results: list[dict]) -> dict:
         "SAFE": sevs.count("SAFE"),
     }
 
+def _advice_dict(a: Optional[SecurityAdvice]) -> Optional[dict]:
+    if a is None:
+        return None
+    d = {
+        "explanation": a.explanation,
+        "hardened_prompt": a.hardened_prompt,
+        "recommendation": a.recommendation,
+        "confidence": a.confidence,
+        "model_used": a.model_used,
+        "error": a.error,
+    }
+    return d
+
+
+def _classification_dict(c: ClassificationResult) -> dict:
+    return {
+        "is_attack": c.is_attack,
+        "confidence": c.confidence,
+        "primary_vector": asdict(c.primary_vector) if c.primary_vector else None,
+        "all_vectors": [asdict(v) for v in c.all_vectors],
+        "is_multi_vector": c.is_multi_vector,
+        "multi_vector_note": c.multi_vector_note,
+        "total_match_count": c.total_match_count,
+        "recommended_action": c.recommended_action,
+        "explanation": c.explanation,
+    }
+
+
 def save_json_report(results: list[dict], filename: str = "promptguard_report.json") -> str:
     """
     Build a JSON report aggregating all findings and write it to *filename*.
@@ -49,46 +85,48 @@ def save_json_report(results: list[dict], filename: str = "promptguard_report.js
     for r in results:
         s, c, a, t = r["scan"], r["classification"], r["advice"], r["text"]
         th = r.get("threat_assessment")
-        finding_data = {
+        norm = r.get("normalisation")
+        multi = r.get("multilingual")
+        fuzz = r.get("fuzzing")
+        outv = r.get("output_monitoring")
+
+        finding_data: dict = {
             "input": {
                 "length": len(t),
-                "content": t
+                "content": t,
             },
             "threat_assessment": _serialise(th) if th else None,
             "scan": {
                 "risk_score": s.risk_score,
                 "severity_label": s.severity_label,
                 "match_count": len(s.matches),
+                "raw_text_length": s.raw_text_length,
+                "category_summary": dict(s.category_summary),
                 "matches": [
                     {
                         "category": m.category,
                         "pattern_name": m.pattern_name,
                         "severity": m.severity,
+                        "severity_weight": m.severity_weight,
                         "matched_text": m.matched_text,
-                        "position": list(m.position)
-                    } for m in s.matches
-                ]
+                        "position": list(m.position),
+                        "context_snippet": m.context_snippet,
+                    }
+                    for m in s.matches
+                ],
             },
-            "classification": {
-                "is_attack": c.is_attack,
-                "confidence": c.confidence,
-                "primary_vector": c.primary_vector.label if c.primary_vector else None,
-                "recommended_action": c.recommended_action
-            },
-            # ... and so on
+            "classification": _classification_dict(c),
+            "normalisation": asdict(norm) if isinstance(norm, NormalisedInput) else None,
+            "multilingual": asdict(multi) if isinstance(multi, MultilingualScanResult) else None,
+            "fuzzing": asdict(fuzz) if isinstance(fuzz, FuzzingVerdict) else None,
+            "output_monitoring": asdict(outv) if isinstance(outv, OutputVerdict) else None,
+            "advice": _advice_dict(a) if isinstance(a, SecurityAdvice) else None,
         }
-        # Add simpler advice
-        if a and not a.error:
-            finding_data["advice"] = {
-                "explanation": a.explanation,
-                "hardened_prompt": a.hardened_prompt,
-                "recommendation": a.recommendation
-            }
         findings.append(finding_data)
 
     report = {
         "meta": {
-            "promptguard_version": "1.1.0",
+            "promptguard_version": "1.2.0",
             "generated_at": datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00", "Z")
         },
         "summary_stats": build_summary_stats(results),

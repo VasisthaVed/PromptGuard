@@ -31,9 +31,25 @@ python main.py interactive --no-advice
 
 `scan-file` writes `promptguard_report.json` and `promptguard_report.html` in the current directory.
 
+## Programmatic API (no terminal UI)
+
+```python
+from promptguard import GuardEngine
+
+engine = GuardEngine()
+result = engine.scan("user message here", session_id="user-123", no_advice=True)
+if result.should_block:
+    ...
+# Same shape as CLI reports:
+from reporter import save_json_report
+save_json_report([result.to_result_dict()], "finding.json")
+```
+
+See **[example_integration.py](example_integration.py)** for a chatbot-style pre-flight / post-flight sketch.
+
 ## Repository layout
 
-Flat layout: library-style modules and `main.py` at the repo root; **`tests/`** for pytest; **[guide.md](guide.md)** for architecture and extension notes.
+Flat layout: core modules and `main.py` at the repo root; **`promptguard/`** package re-exports **`GuardEngine`**; **`tests/`** for pytest; **[guide.md](guide.md)** for architecture, JSON schema, and fuzzing memory behaviour.
 
 ## Tests
 
