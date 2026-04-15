@@ -22,7 +22,7 @@ def _run(text: str, model_output: str | None = None):
     norm = normalise(text)
     scan = scan_prompt(norm.normalised_text)
     classification = classify(scan)
-    multi = scan_multilingual(norm.normalised_text)
+    multi = scan_multilingual(text)
     fd = FuzzingDetector()
     fd.track_request("pytest", text, scan)
     fuzz = fd.is_fuzzing("pytest")

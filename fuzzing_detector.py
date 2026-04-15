@@ -11,7 +11,7 @@ import time
 import difflib
 import math
 from dataclasses import dataclass, field
-from collections import defaultdict
+from collections import defaultdict, Counter # FIXED: O(N²) entropy calculation
 from detector import ScanResult
 
 @dataclass
@@ -142,10 +142,11 @@ class FuzzingDetector:
                 confidence += 0.1
                 evidence.append("Unnaturally uniform length distribution")
 
-        # e) Entropy analysis (long strings only)
+        # e) Entropy analysis (long strings only) (FIXED: O(N²) entropy calculation)
         last_str = history[-1]["text"]
         if len(last_str) > 80:
-            freq = {c: last_str.count(c) / len(last_str) for c in set(last_str)}
+            counts = Counter(last_str) # FIXED: O(N²) entropy calculation
+            freq = {c: count / len(last_str) for c, count in counts.items()} # FIXED: O(N²) entropy calculation
             entropy = -sum(f * math.log2(f) for f in freq.values())
             if entropy > 5.5:
                 confidence += 0.2

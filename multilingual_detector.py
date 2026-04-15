@@ -46,7 +46,9 @@ MULTILINGUAL_PATTERNS = {
 
 
 def _fold_homoglyphs(text: str) -> str:
-    return "".join(HOMOGLYPH_MAP.get(ch, ch) for ch in text)
+    # FIXED: Homoglyph bypass
+    from normaliser import fold_homoglyphs
+    return fold_homoglyphs(text)
 
 
 def _latin_homoglyph_spoof_signal(text: str) -> bool:

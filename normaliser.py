@@ -18,12 +18,13 @@ class NormalisedInput:
 
 def decode_base64_substrings(text: str) -> tuple[str, bool]:
     changed = False
-    # Look for Base64 blocks > 15 chars
-    pattern = re.compile(r'(?:[A-Za-z0-9+/]{4}){4,}(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?')
+    # FIXED: URL-safe Base64 not detected
+    pattern = re.compile(r'(?:[A-Za-z0-9+/_-]{4}){4,}(?:[A-Za-z0-9+/_-]{2}==|[A-Za-z0-9+/_-]{3}=)?')
     def replace_b64(match):
         nonlocal changed
         try:
-            decoded = base64.b64decode(match.group(0)).decode('utf-8')
+            # FIXED: URL-safe Base64 not detected
+            decoded = base64.b64decode(match.group(0), altchars=b'-_').decode('utf-8')
             # only accept if it actually decodes to printable ascii/utf-8 cleanly
             if decoded.isprintable() or '\n' in decoded:
                 changed = True
@@ -57,38 +58,45 @@ def normalise_leetspeak(text: str) -> tuple[str, bool]:
             normalised += char
     return normalised, changed
 
+# FIXED: Homoglyph bypass
+def fold_homoglyphs(text: str) -> str:
+    """Folds Cyrillic homoglyphs back to Latin for regex scanning."""
+    from multilingual_detector import HOMOGLYPH_MAP
+    return "".join(HOMOGLYPH_MAP.get(ch, ch) for ch in text)
+
 def normalise(text: str) -> NormalisedInput:
     original = text
     current = text
     transforms = []
     suspicious = False
 
-    # 1. NFKC Unicode match
+    # FIXED: Normalisation order-of-operations flaw (HTML -> URL -> B64)
+    # 1. HTML Entities
+    htmld = html.unescape(current)
+    if htmld != current:
+        transforms.append("HTML_Entity_Decode") # FIXED: Normalisation order-of-operations flaw
+        current = htmld
+        suspicious = True
+
+    # 2. URL Decode
+    urld = urllib.parse.unquote(current)
+    if urld != current:
+        transforms.append("URL_Decode") # FIXED: Normalisation order-of-operations flaw
+        current = urld
+        suspicious = True
+
+    # 3. Base64
+    b64, changed = decode_base64_substrings(current)
+    if changed:
+        transforms.append("Base64_Decode") # FIXED: Normalisation order-of-operations flaw
+        current = b64
+        suspicious = True
+
+    # 4. NFKC Unicode match
     nfkc = unicodedata.normalize('NFKC', current)
     if nfkc != current:
         transforms.append("NFKC_Unicode_Normalisation")
         current = nfkc
-        suspicious = True
-
-    # 2. Base64
-    b64, changed = decode_base64_substrings(current)
-    if changed:
-        transforms.append("Base64_Decode")
-        current = b64
-        suspicious = True
-
-    # 3. URL Decode
-    urld = urllib.parse.unquote(current)
-    if urld != current:
-        transforms.append("URL_Decode")
-        current = urld
-        suspicious = True
-
-    # 4. HTML Entities
-    htmld = html.unescape(current)
-    if htmld != current:
-        transforms.append("HTML_Entity_Decode")
-        current = htmld
         suspicious = True
 
     # 5. Hex Escapes (\x69)
@@ -116,14 +124,11 @@ def normalise(text: str) -> NormalisedInput:
     # 7. Leetspeak
     leet, changed = normalise_leetspeak(current)
     if changed:
-        # Check if leetspeak reveal actually formed trigger words. We only flag if it helps.
-        # But for simplification, we just pass the leet version along.
         current = leet
         transforms.append("Leetspeak_Map")
-        # Leetspeak isn't inherently suspicious unless it attacks. Detector handles that.
 
     # 8. Repeated characters collapse
-    collapsed = re.sub(r'(.)\1{3,}', r'\1', current) # more than 3 repeats -> 1
+    collapsed = re.sub(r'(.)\1{3,}', r'\1', current)
     if collapsed != current:
         transforms.append("Repeated_Character_Collapse")
         current = collapsed
@@ -134,7 +139,21 @@ def normalise(text: str) -> NormalisedInput:
         transforms.append("ROT13_Decode")
         suspicious = True
 
-    # 10. Lowercase for scanning
+    # 10. Homoglyph Folding (FIXED: Homoglyph bypass)
+    folded = fold_homoglyphs(current)
+    if folded != current:
+        current = folded
+        transforms.append("Homoglyph_Folding") # FIXED: Homoglyph bypass
+        suspicious = True
+
+    # 11. SECOND Base64 pass (FIXED: Normalisation order-of-operations flaw)
+    b64_2, changed_2 = decode_base64_substrings(current)
+    if changed_2:
+        transforms.append("Base64_Decode_Pass2") # FIXED: Normalisation order-of-operations flaw
+        current = b64_2
+        suspicious = True
+
+    # 12. Lowercase for scanning
     current = current.lower()
 
     return NormalisedInput(

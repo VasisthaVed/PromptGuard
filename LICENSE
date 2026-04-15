@@ -1,21 +1,24 @@
-MIT License
+PromptGuard Security & Defense License (v1.0)
+Copyright (c) 2026 Vasistha Ved
 
-Copyright (c) 2026 PromptGuard contributors
+Preamble:
+This software is designed as a shielding and defense tool to protect Large Language Models (LLMs) from malicious prompt engineering and injection attacks. It is intended for ethical, defensive, and educational purposes only.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+1. PERMISSION & DEFENSE-ONLY USE:
+Permission is hereby granted to use, copy, and integrate this software for defensive security purposes, including personal projects, professional security research, and corporate AI shielding.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+2. RESTRICTIONS (THE "WRONG HANDS" CLAUSE):
+This software MAY NOT be used for any of the following purposes:
+- To facilitate, automate, or research the creation of malicious prompt injections or jailbreaks against any third-party AI system.
+- To perform unauthorized mass-scanning of public AI endpoints without the owner's explicit permission.
+- To create, distribute, or support "attack-only" toolkits or malicious payloads.
+- Any use that violates local, national, or international laws regarding unauthorized computer access or service disruption.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+3. REDISTRIBUTION:
+Redistribution of this software, with or without modification, is permitted provided that the original copyright notice and this "Defense-Only" license are included in all copies or substantial portions of the Software.
+
+4. ATTRIBUTION:
+You must provide clear attribution to the original author (Vasistha Ved) in any project or product that includes this software.
+
+5. NO WARRANTY & LIABILITY:
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT, OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

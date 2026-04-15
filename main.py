@@ -247,13 +247,23 @@ def _do_scan(text: str, quiet: bool, no_advice: bool, gemini_key: Optional[str],
     if not no_advice and not quiet:
         console.print("[dim]Fetching AI advice from Gemini…[/dim]")
 
-    result = _ENGINE.scan(
-        text,
-        session_id=session_id,
-        model_output=model_output,
-        no_advice=no_advice,
-        gemini_key=gemini_key,
-    )
+    try:
+        result = _ENGINE.scan(
+            text,
+            session_id=session_id,
+            model_output=model_output,
+            no_advice=no_advice,
+            gemini_key=gemini_key,
+        )
+    except ValueError as e:
+        # FIXED: No input size limit - Graceful CLI handling
+        if not quiet:
+            console.print(f"\n[bold red]❌ Input Limit Exceeded:[/bold red] {e}")
+        else:
+            summary = {"error": str(e), "status": "rejected"}
+            click.echo(json.dumps(summary))
+        sys.exit(1)
+
     scan = result.scan
     classification = result.classification
     threat = result.threat
@@ -377,12 +387,18 @@ def scan_file(filepath: str, gemini_key: Optional[str], no_advice: bool, session
         p = entry.get("text", "")
         o = entry.get("output") if monitor_output else None
         
-        result = _ENGINE.scan(
-            p,
-            session_id=session_id,
-            model_output=o,
-            no_advice=True,
-        )
+        try:
+            result = _ENGINE.scan(
+                p,
+                session_id=session_id,
+                model_output=o,
+                no_advice=True,
+            )
+        except ValueError as e:
+            # FIXED: No input size limit - Graceful CLI handling in batch
+            console.print(f"\n[bold red]❌ Skip Error (Prompt {i+1}):[/bold red] {e}")
+            continue
+
         scan_res, class_res, threat_res = result.scan, result.classification, result.threat
 
         advice_res = None

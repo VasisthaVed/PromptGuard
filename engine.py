@@ -19,6 +19,9 @@ from normaliser import NormalisedInput, normalise
 from output_monitor import OutputVerdict, monitor_output
 from threat_scorer import ThreatAssessment, create_threat_assessment
 
+# FIXED: No input size limit
+MAX_INPUT_CHARS = 50_000
+
 
 @dataclass
 class GuardResult:
@@ -106,10 +109,21 @@ class GuardEngine:
         :param no_advice: If False, calls Gemini (requires API key).
         :param gemini_key: Overrides engine default and env for this call.
         """
+        # FIXED: No input size limit
+        if len(text) > MAX_INPUT_CHARS:
+            raise ValueError(
+                f"Input exceeds maximum allowed length of "
+                f"{MAX_INPUT_CHARS} characters. "
+                f"Received: {len(text)} characters."
+            )
+
         norm = normalise(text)
         scan = scan_prompt(norm.normalised_text)
         classification = classify(scan)
-        multi = scan_multilingual(norm.normalised_text)
+        
+        # FIXED: Homoglyph bypass
+        # We pass original text so multilingual detector can see homoglyphs before folding
+        multi = scan_multilingual(text)
 
         self._fuzz.track_request(session_id, text, scan)
         fuzz_verdict = self._fuzz.is_fuzzing(session_id)
