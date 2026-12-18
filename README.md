@@ -1,9 +1,9 @@
 # 🛡️ PromptGuard: Advanced Adversarial Defense for LLMs
 
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![License: Defense-Only](https://img.shields.io/badge/License-Defense--Only-orange.svg)](LICENSE)
 [![Security: Layered Defense](https://img.shields.io/badge/Security-Layered--Defense-red.svg)](#)
-[![Status: Production-Ready](https://img.shields.io/badge/Status-Production--Ready-brightgreen.svg)](#)
+[![Status: Beta](https://img.shields.io/badge/Status-Beta-orange.svg)](#)
 
 **PromptGuard** is a high-performance, multi-layered security engine designed to shield Large Language Models (LLMs) from malicious inputs, prompt injections, and adversarial probes. It acts as a sophisticated "Security Gateway" between user input and AI processing.
 
@@ -28,7 +28,7 @@ In production AI environments, simple filter-lists are no longer enough. Attacke
 ### 1. Installation
 ```bash
 # Clone the repository
-git clone https://github.com/your-username/PromptGuard.git
+git clone https://github.com/VasisthaVed/PromptGuard.git
 cd PromptGuard
 
 # Setup environment
@@ -94,6 +94,6 @@ PromptGuard employs a **Defense-in-Depth** strategy through a sequential process
 ---
 
 ## ⚖️ License
-Distributed under the MIT License. See `LICENSE` for more information.
+Distributed under the PromptGuard Security & Defense License (v1.0) - see [`LICENSE`](LICENSE) for the full terms. Intended for defensive and educational use only.
 
 *Crafted for the future of secure AI. Created by **Vasistha Ved**.* 🛡️🚀
