@@ -1,25 +1,26 @@
 # 🛡️ PromptGuard: Advanced Adversarial Defense for LLMs
 
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
-[![License: Defense-Only](https://img.shields.io/badge/License-Defense--Only-orange.svg)](LICENSE)
+[![CI](https://github.com/VasisthaVed/PromptGuard/actions/workflows/ci.yml/badge.svg)](https://github.com/VasisthaVed/PromptGuard/actions/workflows/ci.yml)
+[![License: Source-available (Defense-Only)](https://img.shields.io/badge/License-Source--available%20(Defense--Only)-orange.svg)](LICENSE)
 [![Security: Layered Defense](https://img.shields.io/badge/Security-Layered--Defense-red.svg)](#)
 [![Status: Beta](https://img.shields.io/badge/Status-Beta-orange.svg)](#)
 
-**PromptGuard** is a high-performance, multi-layered security engine designed to shield Large Language Models (LLMs) from malicious inputs, prompt injections, and adversarial probes. It acts as a sophisticated "Security Gateway" between user input and AI processing.
+**PromptGuard** is a multi-layered Python security engine that screens LLM inputs for prompt injection, adversarial obfuscation, and systematic probing. It sits as an inspection gateway between user input and AI processing.
 
 ---
 
 ## 🚀 Why PromptGuard?
 
-In production AI environments, simple filter-lists are no longer enough. Attackers use sophisticated obfuscation—base64, URL encoding, homoglyphs, and systematic fuzzing—to bypass standard safety filters. **PromptGuard** provides a forensic-grade inspection pipeline that unravels these attempts before they reach your model.
+In production AI environments, simple filter-lists are no longer enough. Attackers use sophisticated obfuscation—base64, URL encoding, homoglyphs, and systematic fuzzing—to bypass standard safety filters. **PromptGuard** provides a layered inspection pipeline that unravels these attempts before they reach your model.
 
 ### 💎 Key Features
-- **🛡️ Layered Defense**: Combines signature-based detection with behavioral analysis.
-- **🚿 Adversarial Normalization**: Automatically decodes Base64, URL, HTML, Rot13, and Hex obfuscation.
-- **🌐 Global Awareness**: Detects script-mixing (Homoglyph attacks) and 7+ international scripts.
-- **🧠 Behavioral Fuzzing Protection**: Tracks session-based systematically probes and "A/B test" mutations.
-- **📊 Detailed Forensics**: Generates rich HTML/JSON reports with MITRE and OWASP categorization.
-- **⚙️ Programmatic API**: Designed as a library-first `GuardEngine` for high-concurrency production backends.
+- **🛡️ Layered Defense**: Combines regex-based pattern detection with behavioral analysis across five attack categories (direct injection, role override, data exfiltration, jailbreak, indirect injection).
+- **🚿 Adversarial Normalization**: Decodes Base64 (including URL-safe), URL, HTML, Rot13, and Hex obfuscation before scanning.
+- **🌐 Multilingual & Homoglyph Checks**: Detects Latin/Cyrillic script mixing and Cyrillic→Latin homoglyph spoofing, plus trigger patterns in 7 languages.
+- **🧠 Behavioral Fuzzing Protection**: Tracks per-session probing patterns and "A/B test" mutations.
+- **📊 Structured Reports**: Generates styled HTML and JSON reports; findings reference the OWASP LLM Top 10.
+- **⚙️ Programmatic API**: Library-first `GuardEngine` API for embedding in Python services.
 
 ---
 
@@ -76,8 +77,8 @@ def process_user_query(user_input, session_id):
 
 PromptGuard employs a **Defense-in-Depth** strategy through a sequential processing tunnel:
 
-1.  **Normalizer**: Peels back encoding layers (Base64, URL, Hex, Homoglyphs).
-2.  **Signature Detector**: Matches 100+ known attack patterns (LLM01:2025).
+1.  **Normalizer**: Peels back encoding layers (Base64, URL, Hex, Rot13, Homoglyphs).
+2.  **Signature Detector**: Matches 38 known attack patterns across five categories (OWASP LLM01:2025 and related).
 3.  **Multilingual Sentry**: Identifies cross-script confusion and phonetic injection.
 4.  **Fuzzing Engine**: Detects systematic probing patterns across multiple requests.
 5.  **Threat Scorer**: Weighs all signals into a final Risk Score (0-100).
@@ -94,6 +95,6 @@ PromptGuard employs a **Defense-in-Depth** strategy through a sequential process
 ---
 
 ## ⚖️ License
-Distributed under the PromptGuard Security & Defense License (v1.0) - see [`LICENSE`](LICENSE) for the full terms. Intended for defensive and educational use only.
+**Source-available** under the PromptGuard Security & Defense License (v1.0) - a custom license, **not OSI-approved open source**. See [`LICENSE`](LICENSE) for the full terms: use is limited to defensive, educational, and research purposes and excludes offensive or attack toolkit use. If your organization needs a standard OSI license, open an issue.
 
 *Crafted for the future of secure AI. Created by **Vasistha Ved**.* 🛡️🚀
